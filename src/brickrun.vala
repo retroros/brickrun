@@ -75,7 +75,7 @@ namespace Config {
 
 static bool on_unix_signal (int sig) {
     try {
-        if (sig == Posix.SIGKILL) {
+        if (sig == Posix.Signal.KILL) {
             // if we are killing, then kill all processes in the process group
             client.signal_group (sig);
         }
@@ -115,7 +115,7 @@ static void on_bus_name_appeared (DBusConnection connection, string name, string
             loop.quit ();
         });
         client.signaled.connect ((s) => {
-            if (s == Posix.SIGKILL) {
+            if (s == Posix.Signal.KILL) {
                 stderr.printf ("Program ended by stop button\n");
                 exitCode = 0;
             }
@@ -130,9 +130,9 @@ static void on_bus_name_appeared (DBusConnection connection, string name, string
         });
 
         // capture signals to send to the remote process
-        Unix.signal_add (Posix.SIGINT, () => on_unix_signal (Posix.SIGINT));
-        Unix.signal_add (Posix.SIGHUP, () => on_unix_signal (Posix.SIGHUP));
-        Unix.signal_add (Posix.SIGTERM, () => on_unix_signal (Posix.SIGTERM));
+        Unix.signal_add (Posix.Signal.KILL, () => on_unix_signal (Posix.Signal.INT));
+        Unix.signal_add (Posix.Signal.HUP, () => on_unix_signal (Posix.Signal.HUP));
+        Unix.signal_add (Posix.Signal.TERM, () => on_unix_signal (Posix.Signal.TERM));
 
         // capture environment to send to the remote process
         var env = new HashTable<string, string> (str_hash, str_equal);
@@ -261,12 +261,12 @@ static void watch_stop_button () {
                         if (stop_button_timeout_id == 0 && event.value == 1) {
                             // if no delay, send signal right now
                             if (Config.stop_button_delay == 0) {
-                                on_unix_signal (Posix.SIGKILL);
+                                on_unix_signal (Posix.Signal.KILL);
                             }
                             // otherwise schedule signal after timeout
                             else {
                                 stop_button_timeout_id = Timeout.add_seconds (Config.stop_button_delay, () => {
-                                    on_unix_signal (Posix.SIGKILL);
+                                    on_unix_signal (Posix.Signal.KILL);
                                     stop_button_timeout_id = 0;
                                     return Source.REMOVE;
                                 });
